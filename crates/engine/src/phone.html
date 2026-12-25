@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#081a26">
+<title>Oasis Kit</title>
+<style>
+:root{--bg:#081a26;--card:#0e2735;--line:#1d4152;--text:#e9f5f5;--soft:#97b6bd;--lamp:#4fd6c0}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px calc(16px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:16px 0;font-weight:700}
+header i{width:10px;height:10px;border-radius:50%;background:#4ad08a;margin-inline-start:auto}
+header i.off{background:#ff7b7b}
+main{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+button,label.b{border:0;border-radius:12px;min-height:50px;padding:0 18px;font:inherit;font-weight:600;color:var(--text);background:var(--card);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;text-align:center}
+.main{background:var(--lamp)!important;color:#04231f!important;box-shadow:none!important}
+button:active{opacity:.7}
+textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;padding:12px;resize:none}
+ul{list-style:none;padding:0;display:grid;gap:8px;overflow:auto}
+li{background:var(--card);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
+li a{color:var(--lamp);font-weight:600;text-decoration:none;margin-inline-start:auto;padding:8px 0}
+li small,p{color:var(--soft)}
+#pad{flex:1;min-height:220px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;color:var(--soft);touch-action:none;user-select:none;-webkit-user-select:none;text-align:center;padding:20px}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.row button{padding:0}
+#view{flex:1;min-height:0;display:grid;place-items:center;margin:0 -16px;touch-action:pinch-zoom}
+#view img{max-width:100%;max-height:100%}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=text]{min-width:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;padding:0 14px;height:50px;width:100%}
+</style>
+<header>Oasis Kit<i id="dot"></i></header>
+<main>
+<section id="files" hidden style="display:contents">
+  <label class="b main"><span data-t="send"></span><input id="pick" type="file" multiple></label>
+  <p id="note" aria-live="polite"></p>
+  <ul id="list"></ul>
+</section>
+<section id="clipboard" hidden style="display:contents">
+  <textarea id="msg" dir="auto"></textarea>
+  <button class="main" id="push" data-t="sendText"></button>
+  <ul id="texts"></ul>
+</section>
+<section id="touchpad" hidden style="display:contents">
+  <div id="pad"><span data-t="pad"></span></div>
+  <div class="row"><button data-c="left" data-t="left"></button><button data-c="right" data-t="right"></button></div>
+  <div class="row"><input id="type" type="text" dir="auto" autocomplete="off"><button id="typed" data-t="type"></button></div>
+  <div class="row" dir="ltr"><button data-k="esc">Esc</button><button data-k="left">←</button><button data-k="up">↑</button><button data-k="down">↓</button><button data-k="right">→</button><button data-k="back">⌫</button><button data-k="enter">⏎</button></div>
+  <div class="row" dir="ltr"><button data-k="previous">⏮</button><button data-k="play">⏯</button><button data-k="next">⏭</button><button data-k="quieter">−</button><button data-k="louder">+</button></div>
+</section>
+<section id="screen" hidden style="display:contents"><div id="view"><img id="shot" alt=""></div></section>
+</main>
+<script>
+const T={en:{send:'Send files to the computer',sendText:'Send',pad:'Drag to move. Tap to click. Two fingers scroll.',left:'Left',right:'Right',type:'Type',sending:'Sending',sent:'Sent',failed:'Not sent. Try again.',save:'Save',copy:'Copy',copied:'Copied',empty:'Files from the computer appear here.'},
+ar:{send:'إرسال ملفات إلى الكمبيوتر',sendText:'إرسال',pad:'اسحب للتحريك. انقر للضغط. إصبعان للتمرير.',left:'يسار',right:'يمين',type:'كتابة',sending:'جارٍ الإرسال',sent:'تم الإرسال',failed:'لم يُرسل. حاول مرة أخرى.',save:'حفظ',copy:'نسخ',copied:'تم النسخ',empty:'تظهر هنا الملفات القادمة من الكمبيوتر.'}}[document.documentElement.lang];
+const $=id=>document.getElementById(id),feature={{feature}};
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);
+$(feature).hidden=false;
+const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+const size=n=>{let i=0;while(n>=1000&&i<4){n/=1000;i++}return n.toFixed(i?1:0)+' '+['B','KB','MB','GB','TB'][i]};
+let rev=0;
+async function poll(){
+  try{
+    const s=await(await fetch('state')).json();$('dot').className='';
+    if(s.rev!==rev){rev=s.rev;
+      $('list').replaceChildren(...s.files.map(([n,b],i)=>{const li=el('li',''),d=el('div',n+' ');d.append(el('small',size(b)));const a=el('a',T.save);a.href='file/'+i;a.download=n;li.append(d,a);return li}));
+      if(!s.files.length)$('list').replaceChildren(el('p',T.empty));
+      $('texts').replaceChildren(...s.texts.slice().reverse().map(([,t])=>{const li=el('li',''),d=el('div',t),a=el('a',T.copy);d.dir='auto';a.href='#';a.onclick=e=>{e.preventDefault();copy(t);a.textContent=T.copied};li.append(d,a);return li}));
+    }
+  }catch{$('dot').className='off'}
+  setTimeout(poll,1500);
+}
+poll();
+// The clipboard API needs HTTPS, so select a hidden field instead.
+function copy(t){const a=el('textarea','');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();document.execCommand('copy');a.remove()}
+$('pick').onchange=async e=>{
+  for(const f of e.target.files){
+    const ok=await new Promise(done=>{const x=new XMLHttpRequest;x.open('POST','upload?name='+encodeURIComponent(f.name));
+      x.upload.onprogress=p=>$('note').textContent=T.sending+' '+f.name+' '+Math.round(p.loaded/p.total*100)+'%';
+      x.onload=()=>done(x.status===204);x.onerror=()=>done(false);x.send(f)});
+    $('note').textContent=(ok?T.sent:T.failed)+' · '+f.name;if(!ok)break;
+  }
+  e.target.value='';
+};
+$('push').onclick=async()=>{const t=$('msg').value;if(t.trim()&&(await fetch('text',{method:'POST',body:t})).ok)$('msg').value=''};
+if(feature==='touchpad'){
+  let queue=[],busy=false;
+  const push=e=>{const l=queue[queue.length-1];if(l&&e.t==='move'&&l.t==='move'){l.x+=e.x;l.y+=e.y}else if(l&&e.t==='scroll'&&l.t==='scroll')l.y+=e.y;else queue.push(e);flush()};
+  const flush=async()=>{if(busy||!queue.length)return;busy=true;const body=JSON.stringify(queue);queue=[];try{await fetch('input',{method:'POST',body})}catch{}busy=false;flush()};
+  const pad=$('pad');let points=new Map,start=0,moved=0,most=0;
+  pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);if(!points.size){start=Date.now();moved=0;most=0}points.set(e.pointerId,[e.clientX,e.clientY]);most=Math.max(most,points.size)};
+  pad.onpointermove=e=>{const p=points.get(e.pointerId);if(!p)return;const x=e.clientX-p[0],y=e.clientY-p[1];points.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(x)+Math.abs(y);
+    if(points.size>1)push({t:'scroll',y:-y/40});else if(most<2){const k=1.2+Math.min(2,Math.hypot(x,y)/12);push({t:'move',x:x*k,y:y*k})}};
+  pad.onpointerup=pad.onpointercancel=e=>{points.delete(e.pointerId);if(!points.size&&moved<10&&Date.now()-start<350)push({t:'click',b:most>1?'right':'left'})};
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>push({t:'click',b:b.dataset.c}));
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>push({t:'key',k:b.dataset.k}));
+  $('typed').onclick=()=>{const s=$('type').value;if(s){push({t:'text',s});$('type').value=''}};
+}
+if(feature==='screen'){
+  const next=()=>{const i=new Image;i.onload=()=>{$('shot').src=i.src;setTimeout(next,60)};i.onerror=()=>setTimeout(next,1500);i.src='screen?'+Date.now()};next();
+}
+</script>
+</html>

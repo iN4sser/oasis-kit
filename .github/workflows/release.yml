@@ -1,0 +1,89 @@
+name: Release
+# Push a tag such as v0.2.0 to publish. Run it by hand to get installers in a hidden draft named Trial.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release-${{ github.ref }}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the version and the signing key
+        if: github.ref_type == 'tag'
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml || { echo "::error::The tag does not match the version in Cargo.toml"; exit 1; }
+          test -n "$KEY" || { echo "::error::Add the secret TAURI_SIGNING_PRIVATE_KEY first, see docs/en/updates.md"; exit 1; }
+      - name: One hidden release for all three systems
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'trial' }}
+          TITLE: ${{ github.ref_type == 'tag' && format('Oasis Kit {0}', github.ref_name) || 'Trial' }}
+        run: gh release view "$TAG" || gh release create "$TAG" --draft --title "$TITLE" --notes "" --target "$GITHUB_SHA"
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, args: "--bundles appimage,deb" }
+          - { os: windows-latest, args: "--bundles nsis" }
+          - { os: macos-latest, args: "--bundles app,dmg --target universal-apple-darwin" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Linux'
+        run: .github/linux-packages.sh xvfb imagemagick xdotool
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
+      - if: runner.os == 'macOS'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk,tauri-cli
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          tauriScript: cargo tauri
+          # A trial build has nothing to update, so it needs no signing key.
+          args: ${{ matrix.args }} ${{ github.ref_type != 'tag' && '--config tauri.trial.json' || '' }}
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'trial' }}
+          releaseName: ${{ github.ref_type == 'tag' && format('Oasis Kit {0}', github.ref_name) || 'Trial' }}
+          releaseBody: "See CHANGELOG.md for what is new. / الجديد في ملف CHANGELOG.md."
+          # Hidden until all three systems are ready.
+          releaseDraft: true
+      - name: Open the app and take a picture
+        shell: bash
+        run: .github/open-app.sh
+      - if: github.ref_type != 'tag'
+        name: Keep the picture with the trial
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mv picture.png "picture-$RUNNER_OS.png" && gh release upload trial "picture-$RUNNER_OS.png" --clobber
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish the release with its notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0 ~ "^## " { on = index($0, v) == 1; next } on' CHANGELOG.md > notes.md
+          test -s notes.md
+          # The app shows these notes before it updates.
+          gh release download "$GITHUB_REF_NAME" -p latest.json
+          jq --rawfile n notes.md '.notes = $n' latest.json > new.json && mv new.json latest.json
+          gh release upload "$GITHUB_REF_NAME" latest.json --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest --notes-file notes.md

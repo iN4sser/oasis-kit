@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The main window. Files, programs and the network are only reachable through the app's own commands.",
+  "windows": ["main"],
+  "permissions": ["core:event:default", "core:window:default"]
+}

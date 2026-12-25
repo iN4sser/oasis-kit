@@ -1,0 +1,64 @@
+name: Test
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      OASIS_KIT_HOME: ${{ github.workspace }}/target/test-home
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Linux'
+        run: .github/linux-packages.sh tesseract-ocr tesseract-ocr-ara xvfb
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      # The interface is the same everywhere, so one system builds it. The others get an empty page.
+      - if: runner.os == 'Linux'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+      - if: runner.os == 'Linux'
+        name: Build the interface
+        run: trunk build
+        working-directory: ui
+      - if: runner.os != 'Linux'
+        shell: bash
+        run: mkdir -p ui/dist && echo "<!doctype html>" > ui/dist/index.html
+      # The same packages in every step, so nothing is compiled twice.
+      - name: Build the app
+        run: cargo build --workspace --exclude oasis-ui
+      # The same download a person gets from the app, checked on every system.
+      - name: Add FFmpeg, yt-dlp and the background remover
+        shell: bash
+        run: for c in ffmpeg cutout ytdlp; do target/debug/oasis-kit add $c; done
+      - name: Test every tool
+        run: cargo test --workspace --exclude oasis-ui
+      - if: runner.os == 'Linux'
+        name: Check the tool reference
+        run: cargo run -p oasis-catalog --example tools_doc -- --check
+      - if: runner.os == 'Linux'
+        name: Test the screen tools
+        run: PATH="$OASIS_KIT_HOME/components:$PATH" xvfb-run cargo test --workspace --exclude oasis-ui --test system -- --ignored
+      # Other people's websites, so a failure here is only a hint.
+      - if: runner.os != 'macOS'
+        name: Try the online tools
+        continue-on-error: true
+        run: cargo test --workspace --exclude oasis-ui --test online -- --ignored --nocapture --test-threads 1

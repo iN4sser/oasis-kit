@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Oasis Kit",
+  "identifier": "io.github.in4sser.oasis-kit",
+  "build": {
+    "beforeDevCommand": { "cwd": "../ui", "script": "trunk serve --port 1430" },
+    "devUrl": "http://localhost:1430",
+    "beforeBuildCommand": { "cwd": "../ui", "script": "trunk build --release" },
+    "frontendDist": "../ui/dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Oasis Kit",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 380,
+        "minHeight": 520,
+        "preventOverflow": true,
+        "theme": "Dark",
+        "backgroundColor": "#071722"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: asset: http://asset.localhost; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "dmg", "app", "appimage", "deb"],
+    "createUpdaterArtifacts": true,
+    "category": "Utility",
+    "shortDescription": "One home for your everyday tools",
+    "longDescription": "More than 80 tools for video, audio, images, PDF, text, files and your phone, in English and Arabic.",
+    "copyright": "Copyright (c) 2026 Nasser Alrayes",
+    "license": "MIT",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": { "minimumSystemVersion": "12.0", "signingIdentity": "-", "infoPlist": "Info.plist" },
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["English", "Arabic"], "displayLanguageSelector": true } }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ0MTg2QTE0RkRBM0E0QzMKUldURHBLUDlGR29ZUk9hbzVac1pielFObzl0Sk03bHlkT3BJdk9Gd1FmY21POVlNMXBtZG5yejAK",
+      "endpoints": ["https://github.com/iN4sser/oasis-kit/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

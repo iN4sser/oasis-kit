@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12405a"/><stop offset="1" stop-color="#071722"/></linearGradient>
+    <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ff0d8"/><stop offset="1" stop-color="#1f9d97"/></linearGradient>
+    <clipPath id="c"><rect x="64" y="64" width="896" height="896" rx="208"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect x="64" y="64" width="896" height="896" fill="url(#n)"/>
+    <circle cx="742" cy="262" r="66" fill="#ffd9a0"/>
+    <path d="M64 760q210-120 448-56t448-28v284H64z" fill="#0b2a3b"/>
+    <ellipse cx="512" cy="806" rx="318" ry="92" fill="url(#w)"/>
+    <path d="M330 800h150M560 834h170" stroke="#e9fffa" stroke-width="18" stroke-linecap="round" opacity=".75"/>
+    <path d="M476 770c34-120 38-226 10-344l46-10c40 128 38 236 12 354z" fill="#ffd9a0"/>
+    <g fill="#4fd6c0">
+      <path d="M508 428C420 330 300 328 214 436c104-44 200-40 294-8z"/>
+      <path d="M508 428C596 326 726 330 812 446c-108-48-206-50-304-18z"/>
+      <path d="M508 428C476 306 380 232 262 254c110 28 180 88 246 174z"/>
+      <path d="M508 428C536 300 610 214 706 196c-66 62-124 132-198 232z" opacity=".9"/>
+      <path d="M508 428C404 424 318 490 306 606c54-88 112-138 202-178z" opacity=".8"/>
+      <path d="M508 428c102 0 184 66 200 182-56-90-110-142-200-182z" opacity=".8"/>
+    </g>
+  </g>
+</svg>

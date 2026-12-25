@@ -1,0 +1,7 @@
+[build]
+target = "index.html"
+dist = "dist"
+# Relative paths work inside the app window.
+public_url = "/"
+[watch]
+ignore = ["dist"]

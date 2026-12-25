@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Oasis Kit uses the microphone only while you record your voice.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Oasis Kit uses your network to share files with your phone.</string>
+  <key>CFBundleLocalizations</key>
+  <array><string>en</string><string>ar</string></array>
+</dict>
+</plist>
