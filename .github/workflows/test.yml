@@ -51,6 +51,18 @@ jobs:
         run: for c in ffmpeg cutout ytdlp; do target/debug/oasis-kit add $c; done
       - name: Test every tool
         run: cargo test --workspace --exclude oasis-ui
+      # Turns every setting of the optimizer on and back, on a machine that is thrown away.
+      - if: runner.os == 'Windows'
+        name: Test the optimizer
+        shell: bash
+        run: |
+          cargo test --workspace --exclude oasis-ui --test optimizer -- --ignored --nocapture
+          OASIS_KIT_EXE="$PWD/target/debug/oasis-kit.exe" cargo test --workspace --exclude oasis-ui --test optimizer -- --ignored --nocapture
+      - if: runner.os == 'macOS'
+        name: Test the optimizer
+        run: |
+          cargo test --workspace --exclude oasis-ui --test optimizer -- --ignored --nocapture
+          sudo -E "$(ls -t target/debug/deps/optimizer-* | grep -v '\.d$' | head -1)" --ignored --nocapture
       - if: runner.os == 'Linux'
         name: Check the tool reference
         run: cargo run -p oasis-catalog --example tools_doc -- --check

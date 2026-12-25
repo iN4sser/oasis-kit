@@ -67,6 +67,8 @@ pub fn run() -> Option<i32> {
                 Err(e) => fail(&e),
             })
         }
+        // Windows starts this after the person allowed it, see the optimizer.
+        "system-settings" => Some(!oasis_engine::tune::run_as_admin(&args[1..]) as i32),
         "--version" | "-V" => {
             println!("Oasis Kit {}", env!("CARGO_PKG_VERSION"));
             Some(0)

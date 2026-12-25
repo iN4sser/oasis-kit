@@ -26,6 +26,9 @@ fn page(lang: Lang) -> String {
             for (i, step) in tool.steps.iter().enumerate() {
                 let _ = writeln!(s, "{}. {}", i + 1, t(*step));
             }
+            if tool.id == "optimizer" {
+                optimizer(&mut s, lang);
+            }
             if !tool.fields.is_empty() {
                 let _ = writeln!(s, "\n| {} | {} | {} |\n| --- | --- | --- |", t(Tx("Option", "الخيار")), t(Tx("Values", "القيم")), t(Tx("Command line", "سطر الأوامر")));
                 for f in tool.fields {
@@ -52,6 +55,24 @@ fn page(lang: Lang) -> String {
         s += "\n</div>\n";
     }
     s
+}
+
+/// The only tool whose options depend on the system.
+fn optimizer(s: &mut String, lang: Lang) {
+    use oasis_catalog::tune::{Aim, SWEEPS, TWEAKS};
+    let t = |x: Tx| x.get(lang);
+    let _ = writeln!(s, "\n{}", t(Tx("On Windows and Mac only. \\* needs permission for the whole computer.", "على Windows وMac فقط. \\* تحتاج إلى إذن لأنها تخص الجهاز كله.")));
+    for (system, name) in [("windows", "Windows"), ("macos", "Mac")] {
+        let _ = writeln!(s, "\n**{name}**\n\n| {} | {} |\n| --- | --- |", t(Tx("Option", "الخيار")), t(Tx("What it does", "ما يفعله")));
+        for w in SWEEPS.iter().filter(|w| w.system == system) {
+            let _ = writeln!(s, "| {} {} | {} |", t(Tx("Clear:", "مسح:")), t(w.name), t(w.about));
+        }
+        for aim in [Aim::Speed, Aim::Privacy] {
+            for w in TWEAKS.iter().filter(|w| w.system == system && w.aim == aim) {
+                let _ = writeln!(s, "| {}{} | {} |", t(w.name), if w.admin { " \\*" } else { "" }, t(w.about));
+            }
+        }
+    }
 }
 
 fn main() {

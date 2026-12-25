@@ -77,6 +77,8 @@ pub fn error(code: &str, lang: Lang) -> String {
         "lan" => Tx("No Wi-Fi or local network was found.", "لم يتم العثور على شبكة محلية أو Wi-Fi."),
         "busy" => Tx("This is already running.", "هذه العملية قيد التشغيل."),
         "cancelled" => Tx("Cancelled", "تم الإلغاء"),
+        "admin" => Tx("Permission was not given, so nothing changed.", "لم يُمنح الإذن، فلم يتغير شيء."),
+        "setting" => Tx("Some settings couldn't be changed. An organization may manage them.", "تعذر تغيير بعض الإعدادات. ربما تديرها مؤسسة."),
         "unpublished" => Tx("No version has been published yet.", "لم يُنشر أي إصدار بعد."),
         "update" => Tx("The update check failed.", "تعذر التحقق من التحديثات."),
         "save" => Tx("The file couldn't be saved.", "تعذر حفظ الملف."),

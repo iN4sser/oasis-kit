@@ -20,6 +20,7 @@ pub fn panel(id: &'static str) -> AnyView {
         "duplicates" => view! { <Duplicates/> }.into_any(),
         "disk" => view! { <Disk/> }.into_any(),
         "sorter" => view! { <Sorter/> }.into_any(),
+        "optimizer" => view! { <Optimizer/> }.into_any(),
         "speedtest" => view! { <SpeedTest/> }.into_any(),
         "phone-files" => view! { <Phone feature=Feature::Files/> }.into_any(),
         "phone-clipboard" => view! { <Phone feature=Feature::Clipboard/> }.into_any(),
@@ -537,5 +538,79 @@ fn Clicker() -> impl IntoView {
         <Number label=label(c, "Clicks (0 = until you stop)", "عدد النقرات (0 = حتى توقفها)") min=0. max=1000000. step=1. value=d set=e/>
         </div>
         <button class="primary start" class:stop=on on:click=toggle>{move || if on.get() { format!("{} ({})", c.t("Stop", "إيقاف"), c.live.get().clicks.unwrap_or(0)) } else { c.t("Start", "ابدأ").to_owned() }}</button>
+    }
+}
+
+/// Clears files that apps make again, and changes settings of the system.
+#[component]
+fn Optimizer() -> impl IntoView {
+    use oasis_catalog::tune::{Aim, SWEEPS, TWEAKS, Tweak};
+    use std::collections::BTreeSet;
+    let c = ctx();
+    let system = c.system.get_untracked();
+    let sweeps: Vec<_> = SWEEPS.iter().filter(|s| s.system == system).collect();
+    let tweaks: Vec<&'static Tweak> = TWEAKS.iter().filter(|t| t.system == system).collect();
+    let picked = RwSignal::new(sweeps.iter().filter(|s| s.good).map(|s| s.id).collect::<BTreeSet<_>>());
+    let found = RwSignal::<Vec<Swept>>::default();
+    // What is on now, what this app turned on, and what the person wants.
+    let on = RwSignal::<BTreeSet<String>>::default();
+    let ours = RwSignal::<Vec<String>>::default();
+    let want = RwSignal::<BTreeSet<String>>::default();
+    let read = move || spawn(async move {
+        if let Some((now, mine)) = c.check(call::<(BTreeSet<String>, Vec<String>)>("tune_state", args! {}).await) {
+            on.try_set(now.clone()); want.try_set(now); ours.try_set(mine);
+        }
+    });
+    let scan = move || spawn(async move { if let Some(l) = c.track::<Vec<Swept>>("sweep", "sweep_scan", args! {}).await { found.try_set(l); } });
+    read();
+    scan();
+    let busy = move || c.progress("sweep").is_some();
+    let total = move || found.get().iter().filter(|s| picked.get().contains(s.id.as_str())).map(|s| s.size).sum::<u64>();
+    let clean = move |_| spawn(async move {
+        let ids: Vec<_> = picked.get_untracked().into_iter().collect();
+        if let Some(n) = c.track::<u64>("sweep", "sweep_clean", args! { ids: ids }).await { c.say(format!("{} \u{2066}{}\u{2069}", c.t("Space freed:", "المساحة المحررة:"), size(n))); }
+        scan();
+    });
+    let changes = move || want.get().symmetric_difference(&on.get()).map(|id| (id.clone(), want.get().contains(id))).collect::<Vec<_>>();
+    let send = move |list: Vec<(String, bool)>| spawn(async move {
+        if c.track::<Vec<String>>("tune", "tune_apply", args! { changes: list }).await.is_some() { c.say(c.t("Done. Some changes show after you sign in again.", "تم. تظهر بعض التغييرات بعد تسجيل الدخول من جديد.")); }
+        read();
+    });
+    let good: Vec<_> = tweaks.iter().filter(|t| t.good).map(|t| t.id).collect();
+    let working = move || c.progress("tune").is_some();
+    let page = move |name: &'static str| spawn(async move { c.check(call::<()>("system_page", args! { page: name }).await); });
+    let part = move |aim: Aim| tweaks.iter().filter(|t| t.aim == aim).map(|&t| view! {
+        <li><label class="option"><input type="checkbox" prop:checked=move || want.get().contains(t.id) disabled=working
+                on:change=move |e| { let yes = event_target_checked(&e); want.update(|w| { if yes { w.insert(t.id.into()); } else { w.remove(t.id); } }) }/>
+            <span><b>{move || c.tx(t.name)}{t.admin.then(|| view! { <Icon name="shield"/> })}</b><small>{move || c.tx(t.about)}</small></span></label></li>
+    }).collect_view();
+    view! {
+        <section class="tune">
+            <h2>{move || c.t("Free up space", "تحرير المساحة")}</h2>
+            <ul class="options">{sweeps.into_iter().map(|s| {
+                let mine = move || found.get().into_iter().find(|f| f.id == s.id);
+                view! { <li><label class="option"><input type="checkbox" prop:checked=move || picked.get().contains(s.id) disabled=busy
+                        on:change=move |e| { let yes = event_target_checked(&e); picked.update(|p| { if yes { p.insert(s.id); } else { p.remove(s.id); } }) }/>
+                    <span><b>{move || c.tx(s.name)}</b><small>{move || c.tx(s.about)}</small>
+                        {move || mine().filter(|m| !m.open.is_empty()).map(|m| view! { <small class="hold">{format!("{} {}", c.t("Close first:", "أغلق أولًا:"), m.open.join(", "))}</small> })}</span>
+                    <b dir="ltr">{move || mine().map(|m| size(m.size))}</b></label></li> }
+            }).collect_view()}</ul>
+            <Show when=busy fallback=move || view! {
+                <div class="actions"><button class="primary" disabled=move || total() == 0 on:click=clean><Icon name="trash"/>{move || format!("{} \u{2066}{}\u{2069}", c.t("Clear", "مسح"), size(total()))}</button>
+                    <button on:click=move |_| scan()>{move || c.t("Look again", "إعادة الفحص")}</button>
+                    <button on:click=move |_| page("storage")><Icon name="open"/>{move || c.t("Storage settings", "إعدادات التخزين")}</button></div>
+            }><Bar id="sweep".to_owned()/></Show>
+            <p class="soft">{move || c.t("These files are deleted for good, not moved to the bin.", "تُحذف هذه الملفات نهائيًا ولا تُنقل إلى سلة المهملات.")}</p>
+        </section>
+        <section class="tune"><h2>{move || c.t("Speed", "السرعة")}</h2><ul class="options">{part.clone()(Aim::Speed)}</ul>
+            <div class="actions"><button on:click=move |_| page("startup")><Icon name="open"/>{move || c.t("Choose which apps open at startup", "اختيار التطبيقات التي تفتح عند بدء التشغيل")}</button></div></section>
+        <section class="tune"><h2>{move || c.t("Privacy", "الخصوصية")}</h2><ul class="options">{part(Aim::Privacy)}</ul>
+            <div class="actions"><button on:click=move |_| page("privacy")><Icon name="open"/>{move || c.t("More privacy settings", "المزيد من إعدادات الخصوصية")}</button></div></section>
+        <div class="actions sticky">
+            <button class="primary" disabled=move || changes().is_empty() || working() on:click=move |_| send(changes())>
+                {move || if working() { c.t("Applying", "جارٍ التطبيق").to_owned() } else { format!("{} ({})", c.t("Apply", "تطبيق"), changes().len()) }}</button>
+            <button disabled=working on:click=move |_| want.update(|w| w.extend(good.iter().map(|g| g.to_string())))>{move || c.t("Choose recommended", "اختيار الموصى به")}</button>
+            <button disabled=move || ours.get().is_empty() || working() on:click=move |_| send(ours.get_untracked().into_iter().map(|id| (id, false)).collect())><Icon name="undo"/>{move || c.t("Undo my changes", "التراجع عن تغييراتي")}</button>
+        </div>
     }
 }

@@ -4,6 +4,7 @@ pub mod quick;
 pub mod symbols;
 pub mod text;
 mod tools;
+pub mod tune;
 pub mod wire;
 pub use tools::{TOOLS, find};
 
@@ -218,6 +219,10 @@ impl Tool {
                 _ => vec![],
             },
         }
+    }
+    /// Some tools exist only on some systems: "windows", "macos" or "linux".
+    pub fn fits(&self, system: &str) -> bool {
+        self.id != "optimizer" || matches!(system, "windows" | "macos")
     }
     pub fn accepts(&self, path: &str) -> bool {
         let ext = path.rsplit('.').next().unwrap_or_default().to_lowercase();

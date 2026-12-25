@@ -147,6 +147,14 @@ pub struct Update {
     pub files: Vec<String>,
     pub error: Option<String>,
 }
+/// One kind of file that the optimizer can clear.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Swept {
+    pub id: String,
+    pub size: u64,
+    /// Browsers that must be closed first.
+    pub open: Vec<String>,
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Release {
     pub version: String,

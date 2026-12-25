@@ -1235,6 +1235,22 @@ pub const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        id: "optimizer",
+        name: Tx("System optimizer", "تحسين النظام"),
+        about: Tx("Free space, speed and privacy", "المساحة والسرعة والخصوصية"),
+        category: Category::Files,
+        kind: Kind::Panel,
+        fields: &[],
+        needs: &[],
+        words: "optimize clean cleaner cache temp junk faster performance telemetry privacy tracking ads windows mac macos tweak debloat تنظيف كاش تسريع أداء خصوصية تتبع ويندوز ماك",
+        steps: &[
+            Tx("Choose what to clear, then press Clear.", "اختر ما تريد مسحه ثم اضغط مسح."),
+            Tx("Choose the settings you want, or press Choose recommended.", "اختر الإعدادات التي تريدها، أو اضغط اختيار الموصى به."),
+            Tx("Press Apply. The system asks for permission for the ones with a shield.", "اضغط تطبيق. يطلب النظام الإذن للإعدادات التي بجانبها درع."),
+            Tx("Undo puts your old settings back.", "زر التراجع يعيد إعداداتك السابقة."),
+        ],
+    },
+    Tool {
         id: "speedtest",
         name: Tx("Internet speed", "سرعة الإنترنت"),
         about: Tx("Ping, download and upload", "زمن الاستجابة والتنزيل والرفع"),

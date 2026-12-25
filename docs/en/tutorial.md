@@ -79,6 +79,25 @@ Two things to know:
 - The signature is a picture, not a digital certificate.
 - A cover hides text, but the text can still be found in the file. To remove it for good, tick **Remove covered text from the file for good** before you save. Do this for anything private.
 
+## 7. Clean and speed up your computer
+
+This tool is on Windows and Mac only.
+
+![System optimizer](../images/optimizer-en.png)
+
+1. Open **System optimizer**. It shows how much space each kind of leftover file takes.
+2. Tick what you want to clear and press **Clear**. Close your browser first, because the files of an open browser are skipped.
+3. Under **Speed** and **Privacy**, tick the settings you want, or press **Choose recommended**.
+4. Press **Apply**. A shield means the system asks for permission first, because the setting is for the whole computer.
+
+Some changes show after you sign in again.
+
+Good to know:
+
+- **Undo my changes** puts back the settings you had before. Cleared files can't be brought back.
+- Your documents, passwords, history and sign-ins are not touched.
+- On Windows Home and Pro, Microsoft always receives a small amount of required data. No setting turns that off.
+
 ## Make it yours
 
 ![Settings](../images/settings-en.png)

@@ -125,7 +125,7 @@ fn App() -> impl IntoView {
                                 on:input=move |e| c.search.set(event_target_value(&e))
                                 on:keydown=move |e| if e.key() == "Enter" {
                                     let q = c.search.get_untracked();
-                                    if let Some(t) = oasis_catalog::search(&q).first() { c.go(Page::Tool(t.id)) }
+                                    if let Some(t) = oasis_catalog::search(&q).iter().find(|t| t.fits(&c.system.get_untracked())) { c.go(Page::Tool(t.id)) }
                                 }/>
                             <kbd dir="ltr">{move || if c.system.get() == "macos" { "⌘ K" } else { "Ctrl K" }}</kbd>
                         </div>

@@ -987,6 +987,59 @@ Tidy a folder by file type. `sorter`
 2. Check the plan before anything moves.
 3. Undo puts everything back.
 
+### System optimizer
+
+Free space, speed and privacy. `optimizer`
+
+1. Choose what to clear, then press Clear.
+2. Choose the settings you want, or press Choose recommended.
+3. Press Apply. The system asks for permission for the ones with a shield.
+4. Undo puts your old settings back.
+
+On Windows and Mac only. \* needs permission for the whole computer.
+
+**Windows**
+
+| Option | What it does |
+| --- | --- |
+| Clear: Temporary files | Left by apps and installers, and not touched for a day. |
+| Clear: Browser caches | Chrome, Edge, Brave and Firefox. You stay signed in, and your history stays. |
+| Clear: Crash reports | Older than a day. |
+| Clear: Graphics cache | Helps when a game shows wrong graphics. Games may start slowly the next time. |
+| Clear: Recycle Bin | Everything in it is deleted for good. |
+| Open menus faster | Shortens the wait before a menu appears. |
+| Turn off transparency | Less work for the graphics chip. Windows and the taskbar become solid. |
+| Turn off window animations | Windows open and close at once. |
+| Turn off game recording | Stops Windows from recording games in the background. Game Bar can't record then. |
+| Don't share updates with other computers \* | Windows stops sending updates you downloaded to other computers. |
+| Send only required diagnostic data \* | The least that Windows Home and Pro allow. Settings will say that an organization manages this. The Insider program needs it off. |
+| Turn off the advertising ID | Apps can't use it to follow you from one app to the next. |
+| Turn off tailored experiences | Microsoft doesn't use your diagnostic data for tips and ads. |
+| Turn off suggestions and ads in Windows | In the Start menu, Settings, File Explorer and notifications. Suggested apps are not installed either. |
+| Turn off activity history \* | Windows doesn't collect what you opened or send it to Microsoft. |
+| Don't learn from my typing | Windows doesn't build a personal dictionary from what you type and write. |
+| Hide my language list from websites | Websites can't read the languages set in Windows. |
+| Stop feedback requests | Windows doesn't ask what you think of it. |
+| Don't track the apps I open | Start no longer shows your most used apps. |
+| Turn off online speech recognition | Your voice isn't sent to Microsoft. Voice typing stops working. |
+| Turn off Recall \* | Windows doesn't save pictures of your screen. Pictures it already saved are deleted and can't come back. |
+
+**Mac**
+
+| Option | What it does |
+| --- | --- |
+| Clear: App caches | Not touched for a day. Apps make them again when they need them. |
+| Clear: Browser caches | Chrome, Edge, Brave and Firefox. You stay signed in, and your history stays. |
+| Clear: Logs and crash reports | Older than a day. |
+| Clear: Xcode build files | Xcode builds them again, so the next build is slow. |
+| Open windows without animation | Works in each app after you open it again. |
+| Faster Dock and Mission Control | Shorter animations. The Dock restarts for a moment. |
+| Turn off Finder animations | Finder restarts for a moment. |
+| Browse network folders faster | Finder doesn't leave .DS_Store files there. Works after you log in again. |
+| Don't send Mac analytics \* | Crash and usage reports aren't sent to Apple or to app developers. |
+| Don't share Siri recordings | Apple doesn't keep your Siri and dictation audio to improve them. |
+| Turn off personalized Apple ads | In the App Store, News and Stocks. |
+
 ### Internet speed
 
 Ping, download and upload. `speedtest`

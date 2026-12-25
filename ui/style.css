@@ -264,3 +264,13 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 html[dir=ltr] .name{text-align:left}html[dir=rtl] .name{text-align:right}
 :root[data-theme=light] .nav.on{background:var(--panel)}
 @media (prefers-color-scheme:light){:root[data-theme=auto] .nav.on{background:var(--panel)}}
+
+/* System optimizer */
+.tune{display:grid;gap:12px;padding-bottom:14px}
+.options li{border-bottom:1px solid var(--line)}.options li:last-child{border-bottom:0}
+.option{display:flex;align-items:center;gap:14px;min-height:58px;padding:9px 0;cursor:pointer}
+.option>span{flex:1;min-width:0;display:grid;gap:1px}
+.option b{font-weight:500}.option b .icon{width:15px;height:15px;color:var(--sand);vertical-align:-2px;margin-inline-start:7px}
+.option>b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tune~.sticky{bottom:-40px;padding-bottom:16px}
+.option .hold{color:var(--sand)}

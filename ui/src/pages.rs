@@ -17,7 +17,7 @@ pub fn Home() -> impl IntoView {
     });
     let fits = move || {
         let files = c.dropped.get();
-        TOOLS.iter().filter(|t| (files.len() == 1 || matches!(t.kind, Kind::File(_))) && files.iter().all(|f| t.accepts(f))).collect::<Vec<_>>()
+        TOOLS.iter().filter(|t| t.fits(&c.system.get())).filter(|t| (files.len() == 1 || matches!(t.kind, Kind::File(_))) && files.iter().all(|f| t.accepts(f))).collect::<Vec<_>>()
     };
     view! {
         <section class="hero">
@@ -44,14 +44,14 @@ pub fn Home() -> impl IntoView {
             {Category::ALL.map(|k| view! {
                 <section>
                     <h2><button class="heading" on:click=move |_| c.go(Page::Category(k))>{move || c.tx(k.name())}<Icon name="next"/></button></h2>
-                    {grid(TOOLS.iter().filter(|t| t.category == k).take(6).collect())}
+                    {grid(TOOLS.iter().filter(|t| t.category == k && t.fits(&c.system.get())).take(6).collect())}
                 </section>
             }).collect_view()}
         </Show>
     }
 }
 fn starred(c: Ctx) -> Vec<&'static Tool> {
-    c.settings.get().favorites.iter().filter_map(|f| find(f)).collect()
+    c.settings.get().favorites.iter().filter_map(|f| find(f)).filter(|t| t.fits(&c.system.get())).collect()
 }
 #[component]
 pub fn Favorites() -> impl IntoView {
@@ -64,14 +64,14 @@ pub fn Favorites() -> impl IntoView {
 #[component]
 pub fn CategoryPage(category: Category) -> impl IntoView {
     let c = ctx();
-    view! { <h1>{move || c.tx(category.name())}</h1>{grid(TOOLS.iter().filter(|t| t.category == category).collect())} }
+    view! { <h1>{move || c.tx(category.name())}</h1>{grid(TOOLS.iter().filter(|t| t.category == category && t.fits(&c.system.get())).collect())} }
 }
 #[component]
 pub fn Found() -> impl IntoView {
     let c = ctx();
     move || {
         let q = c.search.get();
-        let l = oasis_catalog::search(&q);
+        let l: Vec<_> = oasis_catalog::search(&q).into_iter().filter(|t| t.fits(&c.system.get())).collect();
         if l.is_empty() {
             view! { <p class="empty">{format!("{} “{q}”", c.t("Nothing found for", "لا توجد نتائج لـ"))}</p> }.into_any()
         } else {

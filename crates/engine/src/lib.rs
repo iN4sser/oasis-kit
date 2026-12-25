@@ -14,6 +14,7 @@ pub mod screen;
 pub mod settings;
 pub mod speed;
 pub mod translate;
+pub mod tune;
 pub mod voice;
 
 pub use oasis_catalog::{Component, Job, Kind, Lang, Tool, find};

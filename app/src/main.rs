@@ -5,7 +5,7 @@ mod live;
 mod update;
 
 use oasis_catalog::{Component, Job, find, wire::*};
-use oasis_engine::{Result, Task, components, files, online, pdf, picture, settings, speed, translate};
+use oasis_engine::{Result, Task, components, files, online, pdf, picture, settings, speed, translate, tune};
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -73,7 +73,7 @@ async fn start(app: AppHandle, state: State<'_, App>) -> Result<Start> {
     Ok(Start {
         settings,
         version: app.package_info().version.to_string(),
-        system: std::env::consts::OS.into(),
+        system: tune::system(),
         components: list,
     })
 }
@@ -309,6 +309,38 @@ async fn sort_undo() -> Result<usize> {
     blocking(files::undo).await
 }
 
+/// What is on now, and what this app turned on.
+#[tauri::command]
+async fn tune_state() -> Result<(Vec<String>, Vec<String>)> {
+    blocking(|| Ok((tune::state(), tune::changed()))).await
+}
+#[tauri::command]
+async fn tune_apply(app: AppHandle, changes: Vec<(String, bool)>) -> Result<Vec<String>> {
+    tracked(app, "tune", move |_| tune::apply(&changes)).await
+}
+#[tauri::command]
+async fn sweep_scan(app: AppHandle) -> Result<Vec<Swept>> {
+    tracked(app, "sweep", |t| tune::scan(&tune::Base::here()?, t)).await
+}
+#[tauri::command]
+async fn sweep_clean(app: AppHandle, ids: Vec<String>) -> Result<u64> {
+    tracked(app, "sweep", move |t| tune::clean(&ids, &tune::Base::here()?, t)).await
+}
+/// Pages of the system's own settings that finish the job.
+#[tauri::command]
+fn system_page(app: AppHandle, page: String) -> Result<()> {
+    let url = match (page.as_str(), cfg!(windows)) {
+        ("startup", true) => "ms-settings:startupapps",
+        ("storage", true) => "ms-settings:storagesense",
+        ("privacy", true) => "ms-settings:privacy",
+        ("startup", _) => "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
+        ("storage", _) => "x-apple.systempreferences:com.apple.settings.Storage",
+        ("privacy", _) => "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension",
+        _ => return Err("protected".into()),
+    };
+    app.opener().open_url(url, None::<&str>).map_err(|_| "unknown".into())
+}
+
 fn main() {
     if let Some(code) = cli::run() {
         std::process::exit(code);
@@ -333,6 +365,7 @@ fn main() {
             start, save_settings, run_job, cancel, install_component, remove_component, pick_files, pick_folder, open,
             reveal, open_output, open_site, copy, library, trash_results, thumbnail, inspect, pixel, pdf_open, pdf_view, pdf_picture, pdf_save, qr, check_link,
             translate_text, speed_test, find_duplicates, trash_copies, disk, sort_plan, sort_run, sort_can_undo, sort_undo,
+            tune_state, tune_apply, sweep_scan, sweep_clean, system_page,
             live::live, live::voice_devices, live::voice_start, live::voice_stop, live::displays, live::screenshot,
             live::screen_start, live::screen_stop, live::replay_start, live::replay_save, live::replay_stop,
             live::clicker_start, live::clicker_stop, live::phone_start, live::phone_stop, live::phone_status,

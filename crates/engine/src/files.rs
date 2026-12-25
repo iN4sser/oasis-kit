@@ -11,7 +11,7 @@ use std::{
 
 /// Links and files that only exist in the cloud are skipped, reading them
 /// would leave the folder or start a download.
-fn skip(e: &fs::DirEntry) -> bool {
+pub(crate) fn skip(e: &fs::DirEntry) -> bool {
     #[cfg(windows)]
     if let Ok(m) = e.metadata() {
         use std::os::windows::fs::MetadataExt;
@@ -148,7 +148,7 @@ pub fn disk(root: &Path, task: &Task) -> Result<Vec<Item>> {
     Ok(items)
 }
 /// Sparse files, such as /proc/kcore, claim far more than they use.
-fn used(m: &fs::Metadata) -> u64 {
+pub(crate) fn used(m: &fs::Metadata) -> u64 {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
