@@ -63,7 +63,8 @@ jobs:
         name: Test the optimizer
         run: |
           cargo test --workspace --exclude oasis-ui --test optimizer -- --ignored --nocapture
-          sudo -E "$(ls -t target/debug/deps/optimizer-* | grep -v '\.d$' | head -1)" --ignored --nocapture
+          # Once more with full rights, for the settings of the whole Mac.
+          cargo --config "target.'cfg(unix)'.runner = ['sudo', '-E']" test --workspace --exclude oasis-ui --test optimizer -- --ignored --nocapture
       - if: runner.os == 'Linux'
         name: Check the tool reference
         run: cargo run -p oasis-catalog --example tools_doc -- --check
