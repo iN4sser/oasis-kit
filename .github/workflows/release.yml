@@ -1,29 +1,55 @@
 name: Release
-# Push a tag such as v0.2.0 to publish. Run it by hand to get installers in a hidden draft named Trial.
+# To publish: Actions, Release, Run workflow, and tick the box. Pushing a tag such as v0.2.0 does the same.
+# Without the tick you get installers in a hidden draft named Trial.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish this version for everyone"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: release-${{ github.ref }}
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
+      title: ${{ steps.plan.outputs.title }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check the version and the signing key
-        if: github.ref_type == 'tag'
+      - name: Check the version, the notes and the signing key
+        id: plan
         env:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PUBLISH: ${{ github.ref_type == 'tag' || inputs.publish }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml || { echo "::error::The tag does not match the version in Cargo.toml"; exit 1; }
-          test -n "$KEY" || { echo "::error::Add the secret TAURI_SIGNING_PRIVATE_KEY first, see docs/en/updates.md"; exit 1; }
+          stop() { echo "::error::$1"; exit 1; }
+          if [ "$PUBLISH" != true ]; then
+            printf 'publish=false\ntag=trial\ntitle=Trial\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          case "$GITHUB_REF" in
+            refs/heads/main | "refs/tags/v$version") ;;
+            *) stop "Publish from main, or with a tag that matches the version in Cargo.toml" ;;
+          esac
+          grep -qx "## $version" CHANGELOG.md || stop "Add a section named ## $version to CHANGELOG.md"
+          test -n "$KEY" || stop "Add the secret TAURI_SIGNING_PRIVATE_KEY first, see docs/en/updates.md"
+          if [ "$(gh release view "v$version" --json isDraft -q .isDraft)" = false ]; then
+            stop "Version $version is out already. Change the version in Cargo.toml"
+          fi
+          printf 'publish=true\ntag=%s\ntitle=%s\n' "v$version" "Oasis Kit v$version" >> "$GITHUB_OUTPUT"
       - name: One hidden release for all three systems
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'trial' }}
-          TITLE: ${{ github.ref_type == 'tag' && format('Oasis Kit {0}', github.ref_name) || 'Trial' }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          TITLE: ${{ steps.plan.outputs.title }}
         run: gh release view "$TAG" || gh release create "$TAG" --draft --title "$TITLE" --notes "" --target "$GITHUB_SHA"
   build:
     needs: prepare
@@ -33,7 +59,8 @@ jobs:
         include:
           - { os: ubuntu-24.04, args: "--bundles appimage,deb" }
           - { os: windows-latest, args: "--bundles nsis" }
-          - { os: macos-latest, args: "--bundles app,dmg --target universal-apple-darwin" }
+          # GitHub often has no free Mac with Apple silicon. This one builds for both kinds.
+          - { os: macos-26-intel, args: "--bundles app,dmg --target universal-apple-darwin" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -55,35 +82,36 @@ jobs:
           projectPath: app
           tauriScript: cargo tauri
           # A trial build has nothing to update, so it needs no signing key.
-          args: ${{ matrix.args }} ${{ github.ref_type != 'tag' && '--config tauri.trial.json' || '' }}
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'trial' }}
-          releaseName: ${{ github.ref_type == 'tag' && format('Oasis Kit {0}', github.ref_name) || 'Trial' }}
+          args: ${{ matrix.args }} ${{ needs.prepare.outputs.publish != 'true' && '--config tauri.trial.json' || '' }}
+          tagName: ${{ needs.prepare.outputs.tag }}
+          releaseName: ${{ needs.prepare.outputs.title }}
           releaseBody: "See CHANGELOG.md for what is new. / الجديد في ملف CHANGELOG.md."
           # Hidden until all three systems are ready.
           releaseDraft: true
       - name: Open the app and take a picture
         shell: bash
         run: .github/open-app.sh
-      - if: github.ref_type != 'tag'
+      - if: needs.prepare.outputs.publish != 'true'
         name: Keep the picture with the trial
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: mv picture.png "picture-$RUNNER_OS.png" && gh release upload trial "picture-$RUNNER_OS.png" --clobber
   publish:
-    if: github.ref_type == 'tag'
-    needs: build
+    if: needs.prepare.outputs.publish == 'true'
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Publish the release with its notes
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          awk -v v="## ${GITHUB_REF_NAME#v}" '$0 ~ "^## " { on = index($0, v) == 1; next } on' CHANGELOG.md > notes.md
+          awk -v v="## ${TAG#v}" '$0 ~ "^## " { on = index($0, v) == 1; next } on' CHANGELOG.md > notes.md
           test -s notes.md
           # The app shows these notes before it updates.
-          gh release download "$GITHUB_REF_NAME" -p latest.json
+          gh release download "$TAG" -p latest.json
           jq --rawfile n notes.md '.notes = $n' latest.json > new.json && mv new.json latest.json
-          gh release upload "$GITHUB_REF_NAME" latest.json --clobber
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest --notes-file notes.md
+          gh release upload "$TAG" latest.json --clobber
+          gh release edit "$TAG" --draft=false --latest --notes-file notes.md

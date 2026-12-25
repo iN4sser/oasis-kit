@@ -18,14 +18,10 @@ This part is for whoever maintains the repository.
 
 1. Change `version` near the top of `Cargo.toml`, for example to `0.2.0`, and run `cargo check` so that `Cargo.lock` follows.
 2. Add a section named `## 0.2.0` to `CHANGELOG.md`. People read this text inside the app before they update.
-3. Commit, then push a tag with the same number:
+3. Commit and push to `main`.
+4. On GitHub open *Actions, Release, Run workflow*, tick **Publish this version for everyone** and press the button. Pushing a tag named `v0.2.0` does the same.
 
-   ```sh
-   git tag v0.2.0
-   git push origin main v0.2.0
-   ```
-
-4. GitHub builds the installers for the three systems, signs them, and publishes the release when all three are ready. Installed copies find it the next time they open.
+5. GitHub builds the installers for the three systems, signs them, and publishes the release when all three are ready. Installed copies find it the next time they open.
 
 ### The signing key
 
