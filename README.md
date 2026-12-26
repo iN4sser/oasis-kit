@@ -8,7 +8,7 @@
   <a href="README.ar.md">العربية</a>
 </p>
 
-Oasis Kit is one desktop app with 87 small tools that people usually hunt for on ad-filled websites. Compress a video, merge PDFs, remove a photo background, read text from a picture, send files to your phone. Your files are processed on your own computer, and your originals are never changed.
+Oasis Kit is one desktop app with 88 small tools that people usually hunt for on ad-filled websites. Compress a video, merge PDFs, remove a photo background, read text from a picture, send files to your phone. Your files are processed on your own computer, and your originals are never changed.
 
 It is free, has no ads and no account, and is written in Rust.
 
@@ -37,7 +37,7 @@ Not sure where a tool is? Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kb
 | | |
 | --- | --- |
 | **Downloads** | Video or MP3 from YouTube, TikTok, Instagram, X, Twitch, Kick, Streamable and Dailymotion |
-| **Video** | Convert, trim, compress, fit a size limit, reframe to vertical, GIF, speed, rotate, crop, loop |
+| **Video** | Convert, trim, merge, compress, fit a size limit, reframe to vertical, GIF, speed, rotate, crop, loop |
 | **Audio** | Extract, volume, normalize, reduce noise, bass, fade, shorten pauses, record your voice |
 | **Images** | Remove the background, convert, resize, crop, filters, blur, sharpen, round avatar |
 | **Colors** | Colors from a photo, contrast check, shades, gradients, color codes |

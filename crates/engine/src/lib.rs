@@ -90,9 +90,6 @@ impl Options<'_> {
     }
 }
 
-/// Tools that turn all files into one result, in the order given.
-const JOINED: [&str; 2] = ["images-pdf", "pdf-merge"];
-
 /// Runs a file, link or QR job and returns the finished files. Originals are
 /// never changed and existing files are never replaced.
 pub fn run(job: &Job, output: &Path, task: &Task) -> Result<Vec<PathBuf>> {
@@ -129,9 +126,12 @@ pub fn run(job: &Job, output: &Path, task: &Task) -> Result<Vec<PathBuf>> {
                     return Err("type".into());
                 }
             }
-            if JOINED.contains(&tool.id) {
+            if tool.joins() {
                 let tmp = scratch(output)?;
-                let file = document::join(tool.id, &paths, &options, tmp.path(), task)?;
+                let file = match tool.id {
+                    "video-merge" => media::merge(&paths, &options, tmp.path(), task)?,
+                    _ => document::join(tool.id, &paths, &options, tmp.path(), task)?,
+                };
                 done.push(publish(&file, output)?);
             } else {
                 for (i, path) in paths.iter().enumerate() {

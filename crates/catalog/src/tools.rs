@@ -85,6 +85,24 @@ pub const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        id: "video-merge",
+        name: Tx("Merge videos", "دمج الفيديو"),
+        about: Tx("Several videos into one", "عدة مقاطع في فيديو واحد"),
+        category: Category::Video,
+        kind: Kind::File(&[VIDEO]),
+        fields: &[
+            Field::Choice { key: "size", label: Tx("Size", "المقاس"), options: &[("first", Tx("Same as the first video", "مثل الفيديو الأول")), ("1920x1080", Tx("Wide, 1920 × 1080", "عريض \u{2066}1920 × 1080\u{2069}")), ("1080x1920", Tx("Tall, 1080 × 1920", "طولي \u{2066}1080 × 1920\u{2069}")), ("1080x1080", Tx("Square, 1080 × 1080", "مربع \u{2066}1080 × 1080\u{2069}"))], default: "first" },
+            Field::Choice { key: "fit", label: Tx("Videos of another shape", "المقاطع المختلفة الأبعاد"), options: &[("whole", Tx("Show all, with black edges", "إظهارها كاملة مع حواف سوداء")), ("fill", Tx("Fill the frame, cut the edges", "ملء الإطار مع قص الحواف"))], default: "whole" },
+        ],
+        needs: &[Component::Ffmpeg],
+        words: "join combine concat videos clips جمع لصق مقاطع",
+        steps: &[
+            Tx("Add two videos or more, and use the arrows to put them in order.", "أضف مقطعين أو أكثر، ورتّبها بالأسهم."),
+            Tx("Choose the size of the result.", "اختر مقاس الفيديو الناتج."),
+            Tx("Press Start. The original files stay as they are.", "اضغط ابدأ. تبقى الملفات الأصلية كما هي."),
+        ],
+    },
+    Tool {
         id: "compress",
         name: Tx("Compress video", "ضغط الفيديو"),
         about: Tx("A smaller MP4", "ملف MP4 أصغر"),

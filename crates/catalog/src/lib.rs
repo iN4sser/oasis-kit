@@ -220,6 +220,10 @@ impl Tool {
             },
         }
     }
+    /// Tools that turn all files into one result, in the order given.
+    pub fn joins(&self) -> bool {
+        matches!(self.id, "images-pdf" | "pdf-merge" | "video-merge")
+    }
     /// Some tools exist only on some systems: "windows", "macos" or "linux".
     pub fn fits(&self, system: &str) -> bool {
         self.id != "optimizer" || matches!(system, "windows" | "macos")

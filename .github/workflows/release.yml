@@ -112,6 +112,10 @@ jobs:
           test -s notes.md
           # The app shows these notes before it updates.
           gh release download "$TAG" -p latest.json
-          jq --rawfile n notes.md '.notes = $n' latest.json > new.json && mv new.json latest.json
+          # Plain download links, because GitHub limits how often the other kind can be opened.
+          gh release view "$TAG" --json assets > assets.json
+          jq --rawfile n notes.md --slurpfile a assets.json --arg base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG" '
+            .notes = $n | .platforms[].url |= (. as $u | ($a[0].assets[] | select(.apiUrl == $u) | "\($base)/\(.name)") // $u)
+          ' latest.json > new.json && mv new.json latest.json
           gh release upload "$TAG" latest.json --clobber
           gh release edit "$TAG" --draft=false --latest --notes-file notes.md

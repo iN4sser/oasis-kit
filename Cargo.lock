@@ -3940,7 +3940,7 @@ dependencies = [
 
 [[package]]
 name = "oasis-catalog"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -3952,7 +3952,7 @@ dependencies = [
 
 [[package]]
 name = "oasis-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -3987,7 +3987,7 @@ dependencies = [
 
 [[package]]
 name = "oasis-kit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "oasis-catalog",
  "oasis-engine",
@@ -4005,7 +4005,7 @@ dependencies = [
 
 [[package]]
 name = "oasis-ui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "console_error_panic_hook",
  "gloo-timers",

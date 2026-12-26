@@ -80,7 +80,7 @@ fn Files(tool: &'static Tool) -> impl IntoView {
     Effect::new(move || { let d = c.dropped.get(); if !d.is_empty() { c.dropped.set(vec![]); add(d) } opened.set_value(true) });
     let pick = move |_| spawn(async move { if let Some(f) = c.check(call("pick_files", args! { tool: tool.id, many: true }).await) { add(f) } });
     // The order matters only where all files become one.
-    let ordered = matches!(tool.id, "pdf-merge" | "images-pdf");
+    let ordered = tool.joins();
     let shift = move |i: usize, up: bool| files.update(|f| { let j = if up { i.wrapping_sub(1) } else { i + 1 }; if j < f.len() { f.swap(i, j) } });
     view! {
         <Show when=move || !files.get().is_empty() fallback=move || view! {

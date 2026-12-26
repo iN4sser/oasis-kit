@@ -1,5 +1,11 @@
 # Changelog / سجل التغييرات
 
+## 0.2.0
+
+- New tool: Merge videos. Put several videos in the order you want and get one file, even when their sizes differ.
+
+- أداة جديدة: دمج الفيديو. رتّب عدة مقاطع كما تريد واحصل على ملف واحد، حتى لو اختلفت مقاساتها.
+
 ## 0.1.0
 
 The first version.

@@ -14,11 +14,13 @@ pub struct Info {
     pub height: u32,
     pub video: bool,
     pub audio: bool,
+    /// Pictures per second, zero when unknown.
+    pub fps: f64,
 }
 pub fn probe(src: &Path) -> Result<Info> {
     let out = process::command(components::program("ffprobe").ok_or("need-ffmpeg")?)
         .args(["-v", "error", "-protocol_whitelist", "file,pipe", "-show_entries"])
-        .args(["format=duration:stream=codec_type,width,height,duration:stream_disposition=attached_pic", "-of", "json"])
+        .args(["format=duration:stream=codec_type,width,height,duration,avg_frame_rate:stream_disposition=attached_pic:stream_side_data=rotation", "-of", "json"])
         .arg(src)
         .output()
         .map_err(|_| "convert")?;
@@ -34,6 +36,13 @@ pub fn probe(src: &Path) -> Result<Info> {
                 info.video = true;
                 info.width = s["width"].as_u64().unwrap_or_default() as u32;
                 info.height = s["height"].as_u64().unwrap_or_default() as u32;
+                // Phones save a tall video lying on its side, with a note to turn it.
+                let turns = s["side_data_list"].as_array().into_iter().flatten().find_map(|d| d["rotation"].as_f64()).unwrap_or_default();
+                if (turns / 90.).round() as i64 % 2 != 0 {
+                    std::mem::swap(&mut info.width, &mut info.height);
+                }
+                let rate = s["avg_frame_rate"].as_str().and_then(|r| r.split_once('/')).and_then(|(a, b)| Some(a.parse::<f64>().ok()? / b.parse::<f64>().ok()?));
+                info.fps = rate.filter(|r| r.is_finite()).unwrap_or_default();
             }
             Some("audio") => info.audio = true,
             _ => {}
@@ -225,6 +234,52 @@ pub(crate) fn edit(id: &str, src: &Path, o: &Options, dir: &Path, task: &Task) -
     }
     c.args(["-movflags", "+faststart"]).arg(&out);
     go(c, dir, length, task)?;
+    Ok(out)
+}
+
+/// Puts videos one after the other. They may differ in size, speed and sound.
+pub(crate) fn merge(files: &[PathBuf], o: &Options, dir: &Path, task: &Task) -> Result<PathBuf> {
+    if files.len() < 2 {
+        return Err("few".into());
+    }
+    let infos = files.iter().map(|f| probe(f)).collect::<Result<Vec<_>>>()?;
+    if infos.iter().any(|i| !i.video || i.width == 0 || i.height == 0) {
+        return Err("track".into());
+    }
+    let (w, h) = match o.text("size")? {
+        "first" => (infos[0].width.next_multiple_of(2), infos[0].height.next_multiple_of(2)),
+        size => size.split_once('x').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))).ok_or("option")?,
+    };
+    let fps = infos.iter().map(|i| i.fps).fold(0., f64::max);
+    let fps = if fps > 0. { fps.clamp(10., 60.) } else { 30. };
+    let sound = infos.iter().any(|i| i.audio);
+    let fit = match o.text("fit")? {
+        "fill" => format!("scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"),
+        _ => format!("scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2"),
+    };
+    let mut c = ffmpeg()?;
+    let (mut graph, mut parts) = (String::new(), String::new());
+    for (i, (f, info)) in files.iter().zip(&infos).enumerate() {
+        c.args(["-protocol_whitelist", "file,pipe", "-i"]).arg(f);
+        graph += &format!("[{i}:V:0]scale=iw*sar:ih,setsar=1,{fit},setsar=1,fps={fps:.3}:start_time=0,format=yuv420p[v{i}];");
+        parts += &format!("[v{i}]");
+        if sound {
+            // A video without sound gets silence, which lasts as long as its picture.
+            graph += &match info.audio {
+                true => format!("[{i}:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}];"),
+                false => format!("anullsrc=r=48000:cl=stereo,atrim=duration=0.1,aformat=sample_fmts=fltp[a{i}];"),
+            };
+            parts += &format!("[a{i}]");
+        }
+    }
+    graph += &format!("{parts}concat=n={}:v=1:a={}[v]{}", files.len(), sound as u8, if sound { "[a]" } else { "" });
+    c.args(["-filter_complex", &graph, "-map", "[v]"]);
+    if sound {
+        c.args(["-map", "[a]"]);
+    }
+    let out = named(dir, &files[0], "merged", "mp4");
+    c.args(H264).args(["-map_metadata", "-1", "-movflags", "+faststart"]).arg(&out);
+    go(c, dir, infos.iter().map(|i| i.duration).sum(), task)?;
     Ok(out)
 }
 

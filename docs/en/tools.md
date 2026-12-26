@@ -84,6 +84,23 @@ Needs FFmpeg.
 
 Files: mp4, mkv, mov, avi, webm, m4v, wmv, mpg, mpeg, ts, mts, m2ts, 3gp, flv, ogv, vob, gif, mp3, wav, flac, m4a, aac, opus, ogg, oga, aiff, aif, wma, ac3, amr, mka.
 
+### Merge videos
+
+Several videos into one. `video-merge`
+
+1. Add two videos or more, and use the arrows to put them in order.
+2. Choose the size of the result.
+3. Press Start. The original files stay as they are.
+
+| Option | Values | Command line |
+| --- | --- | --- |
+| Size | Same as the first video, Wide, 1920 × 1080, Tall, 1080 × 1920, Square, 1080 × 1080 | `size` |
+| Videos of another shape | Show all, with black edges, Fill the frame, cut the edges | `fit` |
+
+Needs FFmpeg.
+
+Files: mp4, mkv, mov, avi, webm, m4v, wmv, mpg, mpeg, ts, mts, m2ts, 3gp, flv, ogv, vob, gif.
+
 ### Compress video
 
 A smaller MP4. `compress`

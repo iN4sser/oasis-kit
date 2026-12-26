@@ -74,7 +74,7 @@ fn every_option(category: Category, input: &str) {
         }
         for options in sets {
             let out = tempfile::tempdir().unwrap();
-            let j = Job { tool: t.id.into(), inputs: vec![input.into()], options };
+            let j = Job { tool: t.id.into(), inputs: vec![input.into(); if t.joins() { 2 } else { 1 }], options };
             let files = run(&j, out.path(), &Task::default()).unwrap_or_else(|e| panic!("{} {:?}: {e}", t.id, j.options));
             assert!(!files.is_empty() && files.iter().all(|f| fs::metadata(f).unwrap().len() > 0), "{}", t.id);
         }
@@ -96,6 +96,55 @@ fn video_tools() {
         every_option(Category::Video, &sample("فيديو 1.mp4"));
     }
 }
+#[test]
+fn different_videos_become_one() {
+    if missing(Component::Ffmpeg) {
+        return;
+    }
+    // Red, then a video of another size, speed and no sound, then a tall one saved on its side.
+    let dir = tempfile::tempdir().unwrap();
+    let make = |name: &str, args: &[&str]| {
+        let p = dir.path().join(name).to_string_lossy().into_owned();
+        assert!(Command::new(components::program("ffmpeg").unwrap()).args(["-v", "error", "-y"]).args(args).arg(&p).status().unwrap().success());
+        p
+    };
+    let color = |c: &str, s: &str, r: u32| format!("color={c}:s={s}:r={r}:d=2");
+    let red = make("أحمر 1.mp4", &["-f", "lavfi", "-i", &color("red", "641x361", 25), "-f", "lavfi", "-i", "sine=440:d=2:r=44100", "-vf", "format=yuv444p,scale=641:361", "-c:a", "aac"]);
+    let green = make("green.webm", &["-f", "lavfi", "-i", &color("lime", "320x320", 30), "-c:v", "libvpx-vp9"]);
+    let flat = make("flat.mp4", &["-f", "lavfi", "-i", &color("blue", "480x270", 24), "-f", "lavfi", "-i", "sine=880:d=2", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "1"]);
+    let blue = make("blue.mp4", &["-display_rotation", "90", "-i", &flat, "-c", "copy"]);
+    assert_eq!((media::probe(Path::new(&blue)).unwrap().width, media::probe(Path::new(&blue)).unwrap().height), (270, 480));
+
+    let look = |v: &Path, at: &str, x: u32, y: u32| {
+        let (_d, r) = go("frame", &[&v.to_string_lossy()], &[("time", at)]);
+        image::open(&r.unwrap()[0]).unwrap().to_rgb8().get_pixel(x, y).0.map(|c| c > 100)
+    };
+    let (red_, green_, blue_, black) = ([true, false, false], [false, true, false], [false, false, true], [false; 3]);
+    let (_d, r) = go("video-merge", &[&red, &green, &blue], &[]);
+    let v = r.unwrap().remove(0);
+    let i = media::probe(&v).unwrap();
+    assert_eq!((i.width, i.height, i.audio), (642, 362, true));
+    assert!((i.duration - 6.).abs() < 0.2 && (i.fps - 30.).abs() < 0.1, "{i:?}");
+    assert_eq!([look(&v, "1", 321, 180), look(&v, "3", 321, 180), look(&v, "5", 321, 180)], [red_, green_, blue_]);
+    assert_eq!([look(&v, "1", 4, 180), look(&v, "3", 4, 180), look(&v, "5", 4, 180)], [red_, black, black]);
+    // The silent video in the middle doesn't pull the sound of the last one forward.
+    let loud = |from: &str| {
+        let o = Command::new(components::program("ffmpeg").unwrap()).args(["-ss", from, "-t", "1", "-i"]).arg(&v).args(["-af", "volumedetect", "-vn", "-f", "null", "-"]).output().unwrap();
+        let text = String::from_utf8_lossy(&o.stderr).into_owned();
+        text.split("mean_volume: ").nth(1).unwrap().split(' ').next().unwrap().parse::<f64>().unwrap() > -50.
+    };
+    assert_eq!([loud("0.5"), loud("2.5"), loud("4.5")], [true, false, true]);
+
+    let (_d, r) = go("video-merge", &[&blue, &red], &[("size", "1080x1080"), ("fit", "fill")]);
+    let v = r.unwrap().remove(0);
+    let i = media::probe(&v).unwrap();
+    assert_eq!((i.width, i.height), (1080, 1080));
+    assert_eq!([look(&v, "1", 4, 4), look(&v, "3", 4, 4)], [blue_, red_]);
+    let (_d, r) = go("video-merge", &[&green, &green], &[]);
+    assert!(!media::probe(&r.unwrap()[0]).unwrap().audio);
+    assert_eq!(go("video-merge", &[&red], &[]).1, Err("few".into()));
+}
+
 #[test]
 fn every_format_converts() {
     if missing(Component::Ffmpeg) {

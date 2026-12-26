@@ -59,6 +59,7 @@ pub fn error(code: &str, lang: Lang) -> String {
         "no-text" => Tx("No text was found.", "لم يتم العثور على نص."),
         "fit" => Tx("The video is too long for this size.", "الفيديو أطول من أن يناسب هذا الحجم."),
         "time" => Tx("The time is past the end of the file.", "الوقت بعد نهاية الملف."),
+        "few" => Tx("Add at least two files.", "أضف ملفين على الأقل."),
         "track" => Tx("The file doesn't have the needed audio or video.", "الملف لا يحتوي على الصوت أو الفيديو المطلوب."),
         "convert" => Tx("The conversion failed.", "فشل التحويل."),
         "link" => Tx("Paste a link from a supported site.", "الصق رابطًا من أحد المواقع المدعومة."),
